@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,33 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Music Hub</title>
 <style>
+* { box-sizing: border-box; }
 body {
-  margin: 0;
-  background: #10101c;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 20px;
+  margin: 0; background: #10101c; color: white;
+  font-family: Arial, sans-serif; text-align: center; padding: 20px;
 }
 h1 { color: #a78bfa; }
 .box {
-  background: #202033;
-  padding: 20px;
-  margin: 18px auto;
-  border-radius: 15px;
-  max-width: 450px;
+  background: #202033; padding: 20px; margin: 18px auto;
+  border-radius: 15px; max-width: 520px;
 }
 button {
-  background: #805ad5;
-  color: white;
-  border: 0;
-  padding: 12px 18px;
-  margin: 5px;
-  border-radius: 10px;
+  background: #805ad5; color: white; border: 0;
+  padding: 12px 18px; margin: 5px; border-radius: 10px;
+  cursor: pointer; font-size: 15px;
 }
-input { margin: 12px; max-width: 100%; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+input {
+  margin: 8px 0; padding: 12px; border-radius: 8px;
+  border: 1px solid #aaa; max-width: 100%; width: 100%;
+}
 audio { width: 100%; margin-top: 15px; }
-iframe { width: 100%; border: 0; }
+iframe { width: 100%; border: 0; border-radius: 12px; }
+.hint { color: #c9c6d8; font-size: 13px; line-height: 1.5; }
+#results { text-align: left; margin-top: 15px; }
+.result {
+  display: flex; gap: 12px; align-items: center;
+  background: #2b2b42; border-radius: 10px; padding: 10px;
+  margin: 10px 0;
+}
+.result img { width: 112px; height: 70px; object-fit: cover; border-radius: 7px; }
+.result-info { min-width: 0; flex: 1; }
+.result-title { font-weight: bold; line-height: 1.35; overflow-wrap: anywhere; }
+.result-channel { color: #c9c6d8; font-size: 12px; margin-top: 5px; }
+.result button { padding: 9px 12px; white-space: nowrap; }
+#status { color: #e5d7ff; min-height: 20px; }
+@media (max-width: 420px) {
+  body { padding: 12px; }
+  .box { padding: 16px; }
+  .result { gap: 8px; }
+  .result img { width: 92px; height: 62px; }
+  .result button { padding: 8px; font-size: 13px; }
+}
 </style>
 </head>
 <body>
@@ -41,28 +55,42 @@ iframe { width: 100%; border: 0; }
 <p>Your Personal Music Player</p>
 
 <div class="box">
-<h2>📱 Phone Music</h2>
-<input type="file" id="files" accept="audio/*" multiple>
-<p id="songName">Choose your songs</p>
-<audio id="audio" controls></audio>
-<br>
-<button onclick="previous()">⏮ Previous</button>
-<button onclick="next()">Next ⏭</button>
+  <h2>📱 Phone Music</h2>
+  <input type="file" id="files" accept="audio/*" multiple>
+  <p id="songName">Choose your songs</p>
+  <audio id="audio" controls></audio>
+  <br>
+  <button onclick="previous()">⏮ Previous</button>
+  <button onclick="next()">Next ⏭</button>
 </div>
 
 <div class="box">
-<h2>▶ YouTube Music</h2>
-<input id="youtube" type="url"
-placeholder="Paste YouTube video link">
-<br>
-<button onclick="loadYoutube()">Play YouTube</button>
-<div id="video"></div>
+  <h2>🔎 Search Songs</h2>
+  <label for="language">Choose song language</label>
+  <select id="language" aria-label="Song language" style="display:block;margin:10px auto;padding:12px;border-radius:8px;width:100%;max-width:100%;">
+    <option value="ta">Tamil</option>
+    <option value="en">English</option>
+    <option value="ml">Malayalam</option>
+  </select>
+  <input id="searchQuery" type="search" placeholder="Enter song name or singer">
+  <button id="searchButton" onclick="searchYouTube()">Search Songs</button>
+  <p class="hint">Only Tamil, English, and Malayalam searches are enabled here. Hindi, Telugu, and Kannada are excluded from the search terms. Results still depend on YouTube metadata.</p>
+  <p id="status" role="status"></p>
+  <div id="results"></div>
+  <div id="video"></div>
+  <details style="text-align:left; margin-top:18px;">
+    <summary>Set up YouTube search (one-time setup)</summary>
+    <p class="hint">YouTube search needs a Google YouTube Data API v3 key. Paste your key below. It is saved only in this browser on this device.</p>
+    <input id="apiKey" type="password" autocomplete="off" placeholder="Paste YouTube Data API key">
+    <button onclick="saveApiKey()">Save API Key</button>
+    <button onclick="clearApiKey()" style="background:#555;">Clear Key</button>
+    <p class="hint">For safety, restrict the key in Google Cloud to YouTube Data API v3 and your website's HTTP referrer.</p>
+  </details>
 </div>
 
 <script>
 let songs = [];
 let current = 0;
-
 const audio = document.getElementById("audio");
 
 document.getElementById("files").onchange = function() {
@@ -74,50 +102,130 @@ document.getElementById("files").onchange = function() {
 function playSong() {
   if (!songs.length) return;
   audio.src = URL.createObjectURL(songs[current]);
-  document.getElementById("songName").textContent =
-    songs[current].name;
+  document.getElementById("songName").textContent = songs[current].name;
   audio.play();
 }
-
 function next() {
   if (!songs.length) return;
   current = (current + 1) % songs.length;
   playSong();
 }
-
 function previous() {
   if (!songs.length) return;
   current = (current - 1 + songs.length) % songs.length;
   playSong();
 }
-
 audio.onended = next;
 
-function loadYoutube() {
-  const link = document.getElementById("youtube").value;
-  let id = "";
+function saveApiKey() {
+  const key = document.getElementById("apiKey").value.trim();
+  if (!key) { alert("Please enter your YouTube Data API key."); return; }
+  localStorage.setItem("myMusicHubYouTubeApiKey", key);
+  document.getElementById("apiKey").value = "";
+  document.getElementById("status").textContent = "API key saved in this browser.";
+}
+function clearApiKey() {
+  localStorage.removeItem("myMusicHubYouTubeApiKey");
+  document.getElementById("apiKey").value = "";
+  document.getElementById("status").textContent = "Saved API key cleared.";
+}
 
-  try {
-    const url = new URL(link);
-    if (url.hostname.includes("youtu.be")) {
-      id = url.pathname.slice(1);
-    } else if (url.hostname.includes("youtube.com")) {
-      id = url.searchParams.get("v") ||
-        url.pathname.split("/").pop();
-    }
-  } catch(e) {}
+async function searchYouTube() {
+  const query = document.getElementById("searchQuery").value.trim();
+  const key = localStorage.getItem("myMusicHubYouTubeApiKey");
+  const status = document.getElementById("status");
+  const results = document.getElementById("results");
+  const button = document.getElementById("searchButton");
 
-  if (!/^[a-zA-Z0-9_-]{11}$/.test(id || "")) {
-    alert("Enter a valid YouTube video link");
+  results.replaceChildren();
+  document.getElementById("video").replaceChildren();
+
+  if (!query) { status.textContent = "Type a song name or singer first."; return; }
+  if (!key) {
+    status.textContent = "One-time setup needed: open 'Set up YouTube search' and add your YouTube Data API key.";
     return;
   }
 
-  audio.pause();
-  document.getElementById("video").innerHTML =
-    '<iframe height="220" src="https://www.youtube-nocookie.com/embed/' +
-    id + '?autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-}
-</script>
+  const language = document.getElementById("language").value;
+  const languageNames = { ta: "Tamil", en: "English", ml: "Malayalam" };
+  const searchText = `${query} ${languageNames[language]} song -Hindi -Telugu -Kannada`;
 
+  button.disabled = true;
+  status.textContent = `Searching ${languageNames[language]} songs...`;
+  try {
+    const endpoint = new URL("https://www.googleapis.com/youtube/v3/search");
+    endpoint.search = new URLSearchParams({
+      part: "snippet", type: "video", maxResults: "10",
+      q: searchText, key: key, videoEmbeddable: "true",
+      relevanceLanguage: language, regionCode: "IN"
+    }).toString();
+
+    const response = await fetch(endpoint);
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error?.message || "YouTube search failed. Check your API key and quota.");
+    }
+
+    if (!data.items || data.items.length === 0) {
+      status.textContent = "No matching videos found. Try another search.";
+      return;
+    }
+
+    status.textContent = `${languageNames[language]} search results (check each title before playing):`;
+    data.items.forEach(item => {
+      const videoId = item.id?.videoId;
+      if (!videoId) return;
+
+      const card = document.createElement("div");
+      card.className = "result";
+
+      const thumb = document.createElement("img");
+      thumb.src = item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || "";
+      thumb.alt = "Video thumbnail";
+
+      const info = document.createElement("div");
+      info.className = "result-info";
+      const title = document.createElement("div");
+      title.className = "result-title";
+      title.textContent = item.snippet.title;
+      const channel = document.createElement("div");
+      channel.className = "result-channel";
+      channel.textContent = item.snippet.channelTitle;
+      info.append(title, channel);
+
+      const play = document.createElement("button");
+      play.textContent = "▶ Play";
+      play.onclick = () => playYouTubeVideo(videoId, item.snippet.title);
+
+      card.append(thumb, info, play);
+      results.append(card);
+    });
+  } catch (error) {
+    status.textContent = error.message || "Could not search YouTube. Please try again.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function playYouTubeVideo(videoId, title) {
+  audio.pause();
+  document.getElementById("songName").textContent = "YouTube: " + title;
+  const video = document.getElementById("video");
+  video.replaceChildren();
+
+  const frame = document.createElement("iframe");
+  frame.height = "230";
+  frame.title = title;
+  frame.src = "https://www.youtube-nocookie.com/embed/" +
+    encodeURIComponent(videoId) + "?autoplay=1";
+  frame.allow = "autoplay; encrypted-media; picture-in-picture";
+  frame.allowFullscreen = true;
+  video.append(frame);
+}
+
+document.getElementById("searchQuery").addEventListener("keydown", event => {
+  if (event.key === "Enter") searchYouTube();
+});
+</script>
 </body>
 </html>

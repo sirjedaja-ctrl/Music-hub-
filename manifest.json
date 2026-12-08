@@ -1,0 +1,12 @@
+
+{
+  "name": "My Music Hub",
+  "short_name": "Music Hub",
+  "description": "My Personal Music Player",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#10101c",
+  "theme_color": "#805ad5"
+}

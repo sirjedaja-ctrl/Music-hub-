@@ -10,13 +10,13 @@
   "theme_color": "#805ad5",
   "icons": [
     {
-      "src": "./Launchericon 192*192.png",
+      "src": "./launchericon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./Launchericon 512*512.png",
+      "src": "./launchericon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

@@ -1,0 +1,8 @@
+{
+  "appId": "com.musichub.app",
+  "appName": "Music Hub",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
